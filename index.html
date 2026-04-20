@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Sağlık Günlüğüm">
+<meta name="theme-color" content="#1D9E75">
+<title>Sağlık Günlüğüm</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f0; min-height: 100vh; }
+  
+  .app { max-width: 430px; margin: 0 auto; background: #f5f5f0; min-height: 100vh; }
+  
+  .header { background: #fff; border-bottom: 0.5px solid #e0e0d8; padding: 16px 16px 12px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10; }
+  .header h1 { font-size: 18px; font-weight: 600; color: #111; }
+  .streak { background: #EAF3DE; color: #27500A; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 20px; }
+  
+  .nav { display: flex; background: #fff; border-bottom: 0.5px solid #e0e0d8; position: sticky; top: 57px; z-index: 9; }
+  .nav-btn { flex: 1; padding: 11px 4px; font-size: 13px; color: #888; background: none; border: none; cursor: pointer; border-bottom: 2px solid transparent; font-family: inherit; }
+  .nav-btn.active { color: #1D9E75; border-bottom-color: #1D9E75; font-weight: 600; }
+  
+  .content { padding: 16px; padding-bottom: 40px; }
+  .section { display: none; }
+  .section.active { display: block; }
+  .date-bar { margin-bottom: 14px; }
+  .date-bar span { font-size: 14px; color: #666; }
+
+  .meal-card { background: #fff; border: 0.5px solid #e0e0d8; border-radius: 14px; margin-bottom: 14px; overflow: hidden; }
+  .meal-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 0.5px solid #e0e0d8; }
+  .meal-title-row { display: flex; align-items: center; gap: 8px; }
+  .meal-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .meal-label { font-size: 15px; font-weight: 600; color: #111; }
+  .meal-time-hint { font-size: 12px; color: #999; }
+  .done-badge { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; white-space: nowrap; }
+  .done-badge.saved { background: #EAF3DE; color: #27500A; }
+  .done-badge.pending { background: #f0f0ec; color: #888; }
+  .meal-body { padding: 12px 14px; }
+
+  .photo-area { border: 1.5px dashed #ccc; border-radius: 10px; min-height: 90px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; position: relative; overflow: hidden; }
+  .photo-area .placeholder { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .photo-area img { width: 100%; object-fit: cover; border-radius: 10px; display: block; max-height: 220px; }
+  .photo-icon { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+  .photo-icon svg { width: 16px; height: 16px; }
+  .photo-label { font-size: 13px; color: #888; }
+  .file-input { display: none; }
+  textarea { width: 100%; border: 0.5px solid #ddd; border-radius: 10px; padding: 10px 12px; font-size: 14px; color: #111; background: #f8f8f5; resize: none; font-family: inherit; margin-top: 10px; outline: none; }
+  textarea:focus { border-color: #1D9E75; }
+  .save-btn { width: 100%; margin-top: 10px; padding: 12px; color: #fff; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit; }
+  .save-btn:active { opacity: 0.82; transform: scale(0.98); }
+  .saved-preview { display: flex; gap: 10px; align-items: flex-start; }
+  .saved-preview img { width: 76px; height: 76px; object-fit: cover; border-radius: 10px; border: 0.5px solid #e0e0d8; flex-shrink: 0; }
+  .saved-note { font-size: 13px; color: #111; line-height: 1.5; flex: 1; }
+  .saved-edit { font-size: 12px; color: #888; margin-top: 8px; cursor: pointer; text-decoration: underline; background: none; border: none; padding: 0; font-family: inherit; }
+
+  .locked-card { background: #fff; border: 0.5px solid #e0e0d8; border-radius: 14px; padding: 16px 14px; margin-bottom: 14px; display: flex; align-items: center; gap: 12px; opacity: 0.5; }
+  .lock-icon { width: 38px; height: 38px; border-radius: 50%; background: #f0f0ec; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .lock-icon svg { width: 16px; height: 16px; }
+  .lock-text p { font-size: 14px; font-weight: 600; color: #111; }
+  .lock-text span { font-size: 12px; color: #888; }
+
+  .selfie-locked { background: #f8f8f5; border: 0.5px solid #e0e0d8; border-radius: 14px; padding: 18px 14px; margin-bottom: 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+  .selfie-locked .lock-icon2 { width: 40px; height: 40px; border-radius: 50%; background: #EEEDFE; display: flex; align-items: center; justify-content: center; }
+  .selfie-locked .lock-icon2 svg { width: 18px; height: 18px; }
+  .selfie-locked p { font-size: 14px; font-weight: 600; color: #111; }
+  .selfie-locked span { font-size: 12px; color: #888; }
+  .next-monday { font-size: 12px; color: #534AB7; background: #EEEDFE; padding: 4px 12px; border-radius: 20px; font-weight: 600; margin-top: 2px; }
+
+  .water-card { background: #fff; border: 0.5px solid #e0e0d8; border-radius: 14px; margin-bottom: 14px; overflow: hidden; }
+  .water-header { padding: 12px 14px; border-bottom: 0.5px solid #e0e0d8; display: flex; align-items: center; justify-content: space-between; }
+  .water-title { display: flex; align-items: center; gap: 8px; }
+  .water-title span { font-size: 15px; font-weight: 600; color: #111; }
+  .water-amount { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 20px; white-space: nowrap; }
+  .water-body { padding: 14px; }
+  .water-progress-bar { height: 8px; background: #f0f0ec; border-radius: 99px; margin-bottom: 14px; overflow: hidden; }
+  .water-progress-fill { height: 100%; border-radius: 99px; transition: width 0.3s ease; }
+  .water-cups { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .cup-btn { width: 52px; height: 60px; border-radius: 10px; border: 0.5px solid #ddd; background: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; transition: all 0.12s; }
+  .cup-btn.filled { border-color: transparent; }
+  .cup-btn:active { transform: scale(0.88); }
+  .cup-btn svg { width: 24px; height: 24px; }
+  .cup-ml { font-size: 10px; color: #aaa; font-family: inherit; }
+  .cup-btn.filled .cup-ml { color: #888; }
+  .water-undo { font-size: 12px; color: #888; cursor: pointer; text-decoration: underline; background: none; border: none; padding: 0; font-family: inherit; }
+
+  .entry-list { display: flex; flex-direction: column; gap: 10px; }
+  .entry-card { background: #fff; border: 0.5px solid #e0e0d8; border-radius: 14px; overflow: hidden; }
+  .entry-img img { width: 100%; height: 140px; object-fit: cover; }
+  .entry-body { padding: 10px 12px; }
+  .entry-type { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px; display: inline-block; margin-bottom: 6px; }
+  .t-breakfast { color: #633806; background: #FAEEDA; }
+  .t-dinner { color: #185FA5; background: #E6F1FB; }
+  .t-face { color: #534AB7; background: #EEEDFE; }
+  .entry-note { font-size: 13px; color: #111; line-height: 1.5; }
+  .entry-time { font-size: 11px; color: #bbb; margin-top: 4px; }
+  .empty-state { text-align: center; padding: 40px 20px; color: #aaa; font-size: 14px; line-height: 1.8; }
+
+  .gallery-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .gallery-item { border-radius: 10px; overflow: hidden; aspect-ratio: 1; background: #eee; position: relative; }
+  .gallery-item img { width: 100%; height: 100%; object-fit: cover; }
+  .g-label { position: absolute; bottom: 0; left: 0; right: 0; background: rgba(0,0,0,0.45); color: #fff; font-size: 10px; padding: 4px 6px; }
+  .gallery-empty { grid-column: 1/-1; text-align: center; padding: 40px 20px; color: #aaa; font-size: 14px; }
+
+  .tab-row { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .tab-pill { padding: 7px 14px; border-radius: 20px; font-size: 13px; cursor: pointer; border: 0.5px solid #ccc; background: none; color: #888; font-family: inherit; }
+  .tab-pill.active { background: #1D9E75; color: #fff; border-color: #1D9E75; }
+
+  .install-banner { background: #EEEDFE; border: 0.5px solid #AFA9EC; border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; display: flex; align-items: flex-start; gap: 10px; }
+  .install-banner svg { width: 20px; height: 20px; flex-shrink: 0; margin-top: 1px; }
+  .install-banner p { font-size: 13px; color: #3C3489; line-height: 1.5; }
+  .install-banner strong { font-weight: 600; }
+  .install-close { margin-left: auto; background: none; border: none; font-size: 18px; color: #7F77DD; cursor: pointer; padding: 0 0 0 8px; line-height: 1; flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>Sağlık günlüğüm</h1>
+    <span class="streak" id="streak-badge">0 gün serisi</span>
+  </div>
+  <div class="nav">
+    <button class="nav-btn active" onclick="showSection('gunluk',this)">Bugün</button>
+    <button class="nav-btn" onclick="showSection('gecmis',this)">Geçmiş</button>
+    <button class="nav-btn" onclick="showSection('galeri',this)">Galeri</button>
+  </div>
+
+  <div class="content">
+    <div class="section active" id="sec-gunluk">
+      <div id="install-banner-wrap"></div>
+      <div class="date-bar"><span id="today-label"></span></div>
+      <div id="breakfast-section"></div>
+      <div id="dinner-section"></div>
+      <div id="water-section"></div>
+      <div id="face-section"></div>
+    </div>
+    <div class="section" id="sec-gecmis">
+      <div class="tab-row">
+        <button class="tab-pill active" id="pill-all" onclick="filterEntries('all')">Hepsi</button>
+        <button class="tab-pill" id="pill-breakfast" onclick="filterEntries('breakfast')">Kahvaltı</button>
+        <button class="tab-pill" id="pill-dinner" onclick="filterEntries('dinner')">Akşam</button>
+        <button class="tab-pill" id="pill-face" onclick="filterEntries('face')">Yüz</button>
+      </div>
+      <div class="entry-list" id="entry-list"></div>
+    </div>
+    <div class="section" id="sec-galeri">
+      <div class="tab-row">
+        <button class="tab-pill active" id="gpill-all" onclick="filterGallery('all')">Hepsi</button>
+        <button class="tab-pill" id="gpill-food" onclick="filterGallery('breakfast')">Kahvaltı</button>
+        <button class="tab-pill" id="gpill-dinner" onclick="filterGallery('dinner')">Akşam</button>
+        <button class="tab-pill" id="gpill-face" onclick="filterGallery('face')">Yüz</button>
+      </div>
+      <div class="gallery-grid" id="gallery-grid"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let entries = [];
+let photoData = { breakfast: null, dinner: null, face: null };
+let currentFilter = 'all';
+let currentGFilter = 'all';
+const CUPS_NEEDED = 5;
+const CUP_ML = 300;
+const GOAL_ML = 1500;
+let waterData = { water: 0, drink: 0 };
+
+function todayKey() { return new Date().toDateString(); }
+function loadWater() { try { waterData = JSON.parse(localStorage.getItem('water_' + todayKey()) || '{"water":0,"drink":0}'); } catch(e) { waterData = {water:0,drink:0}; } }
+function saveWater() { try { localStorage.setItem('water_' + todayKey(), JSON.stringify(waterData)); } catch(e) {} }
+try { entries = JSON.parse(localStorage.getItem('diet_pwa') || '[]'); } catch(e) {}
+loadWater();
+
+function todayEntry(type) { return entries.find(e => e.type === type && new Date(e.time).toDateString() === todayKey()); }
+function isMonday() { return new Date().getDay() === 1; }
+function isEveningTime() { return new Date().getHours() >= 12; }
+function getNextMonday() {
+  const now = new Date();
+  const diff = now.getDay() === 0 ? 1 : 8 - now.getDay();
+  const next = new Date(now); next.setDate(now.getDate() + diff);
+  return next.toLocaleDateString('tr-TR', {weekday:'long',day:'numeric',month:'long'});
+}
+function saveEntries() { try { localStorage.setItem('diet_pwa', JSON.stringify(entries)); } catch(e) {} }
+
+function isIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent); }
+function isAndroid() { return /android/i.test(navigator.userAgent); }
+function isStandalone() { return window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches; }
+
+function renderInstallBanner() {
+  const wrap = document.getElementById('install-banner-wrap');
+  if (isStandalone() || localStorage.getItem('install_dismissed')) { wrap.innerHTML = ''; return; }
+  let msg = '';
+  if (isIOS()) {
+    msg = '<strong>Ana ekrana ekle:</strong> Alttaki paylaş butonuna bas (<svg style="width:14px;height:14px;display:inline;vertical-align:middle;" viewBox="0 0 24 24" fill="none" stroke="#534AB7" stroke-width="2"><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/><polyline points="17 5 17 1 21 1 21 5 17 5"/><line x1="12" y1="12" x2="21" y2="1"/></svg>) → "Ana Ekrana Ekle" de.';
+  } else if (isAndroid()) {
+    msg = '<strong>Ana ekrana ekle:</strong> Tarayıcı menüsünden (⋮) "Ana ekrana ekle" veya "Uygulamayı yükle" seç.';
+  } else {
+    msg = '<strong>Telefonda aç:</strong> Bu dosyayı telefona gönder, Safari/Chrome ile aç, sonra ana ekrana ekle.';
+  }
+  wrap.innerHTML = `<div class="install-banner"><svg viewBox="0 0 24 24" fill="none" stroke="#534AB7" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><p>${msg}</p><button class="install-close" onclick="dismissBanner()">×</button></div>`;
+}
+function dismissBanner() { localStorage.setItem('install_dismissed','1'); document.getElementById('install-banner-wrap').innerHTML = ''; }
+
+function cupSVG(filled, color) {
+  const bodyFill = filled ? color : 'none';
+  const stroke = filled ? color : '#ccc';
+  return `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 3h12l-1.5 15a2 2 0 0 1-2 1.8H9.5a2 2 0 0 1-2-1.8L6 3z" fill="${bodyFill}" stroke="${stroke}" stroke-width="1.5"/><path d="M6 3h12" stroke="${stroke}" stroke-width="1.5" stroke-linecap="round"/>${filled?`<path d="M8 13 Q12 11 16 13" stroke="rgba(255,255,255,0.55)" stroke-width="1.2" stroke-linecap="round"/>`:''}></svg>`;
+}
+
+function renderWater() {
+  const el = document.getElementById('water-section');
+  const wMl = waterData.water * CUP_ML;
+  const dMl = waterData.drink * CUP_ML;
+  const wPct = Math.min(100, Math.round(wMl / GOAL_ML * 100));
+  const dPct = Math.min(100, Math.round(dMl / GOAL_ML * 100));
+  const wDone = wMl >= GOAL_ML;
+  const dDone = dMl >= GOAL_ML;
+
+  function cupsHTML(type, count, color, bgColor) {
+    let h = '';
+    for (let i = 0; i < CUPS_NEEDED; i++) {
+      const filled = i < count;
+      h += `<button class="cup-btn${filled?' filled':''}" style="${filled?'background:'+bgColor+';':''}" onclick="addCup('${type}',${i})">${cupSVG(filled,color)}<span class="cup-ml">300ml</span></button>`;
+    }
+    return h;
+  }
+
+  el.innerHTML = `
+    <div class="water-card">
+      <div class="water-header">
+        <div class="water-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#378ADD" stroke-width="2"><path d="M12 2C6 10 4 14 4 17a8 8 0 0 0 16 0c0-3-2-7-8-15z"/></svg><span>Normal su</span></div>
+        <span class="water-amount" style="background:${wDone?'#EAF3DE':'#E6F1FB'};color:${wDone?'#27500A':'#185FA5'};">${wMl} / 1500 ml${wDone?' ✓':''}</span>
+      </div>
+      <div class="water-body">
+        <div class="water-progress-bar"><div class="water-progress-fill" style="width:${wPct}%;background:#378ADD;"></div></div>
+        <div class="water-cups">${cupsHTML('water',waterData.water,'#378ADD','#E6F1FB')}</div>
+        ${waterData.water>0?`<button class="water-undo" onclick="undoCup('water')">Son bardağı geri al</button>`:''}
+      </div>
+    </div>
+    <div class="water-card">
+      <div class="water-header">
+        <div class="water-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D4537E" stroke-width="2"><path d="M12 2C6 10 4 14 4 17a8 8 0 0 0 16 0c0-3-2-7-8-15z"/><path d="M9 17c1 1 5 1 6 0" stroke="#D4537E" stroke-width="1.5"/></svg><span>Ödem atıcı içecek</span></div>
+        <span class="water-amount" style="background:${dDone?'#EAF3DE':'#FBEAF0'};color:${dDone?'#27500A':'#993556'};">${dMl} / 1500 ml${dDone?' ✓':''}</span>
+      </div>
+      <div class="water-body">
+        <div class="water-progress-bar"><div class="water-progress-fill" style="width:${dPct}%;background:#D4537E;"></div></div>
+        <div class="water-cups">${cupsHTML('drink',waterData.drink,'#D4537E','#FBEAF0')}</div>
+        ${waterData.drink>0?`<button class="water-undo" onclick="undoCup('drink')">Son bardağı geri al</button>`:''}
+      </div>
+    </div>`;
+}
+
+function addCup(type, idx) {
+  const cur = waterData[type];
+  waterData[type] = idx === cur ? Math.min(CUPS_NEEDED, cur+1) : idx < cur ? idx : Math.min(CUPS_NEEDED, cur+1);
+  saveWater(); renderWater();
+}
+function undoCup(type) { if(waterData[type]>0) waterData[type]--; saveWater(); renderWater(); }
+
+function mealCardHTML(type, label, dotColor, timeHint, btnColor, iconColor, iconBg) {
+  const saved = todayEntry(type);
+  const dot = `<span class="meal-dot" style="background:${dotColor};"></span>`;
+  if (saved) {
+    const imgPart = saved.photo ? `<img src="${saved.photo}" alt="" style="width:76px;height:76px;object-fit:cover;border-radius:10px;border:0.5px solid #e0e0d8;flex-shrink:0;">` : '';
+    return `<div class="meal-card"><div class="meal-header"><div class="meal-title-row">${dot}<span class="meal-label">${label}</span></div><span class="done-badge saved">Kaydedildi</span></div><div class="meal-body"><div class="saved-preview">${imgPart}<div style="flex:1;"><p class="saved-note">${saved.note||'Not eklenmedi.'}</p><button class="saved-edit" onclick="editEntry('${type}')">Düzenle</button></div></div></div></div>`;
+  }
+  return `<div class="meal-card"><div class="meal-header"><div class="meal-title-row">${dot}<span class="meal-label">${label}</span><span class="meal-time-hint">${timeHint}</span></div><span class="done-badge pending">Bekleniyor</span></div><div class="meal-body"><div class="photo-area" id="${type}-photo-area" onclick="document.getElementById('${type}-file').click()"><div class="placeholder" id="${type}-placeholder"><div class="photo-icon" style="background:${iconBg};"><svg viewBox="0 0 24 24" fill="none" stroke="${iconColor}" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21,15 16,10 5,21"/></svg></div><span class="photo-label">Fotoğraf ekle</span></div></div><input type="file" accept="image/*" capture="environment" class="file-input" id="${type}-file" onchange="handlePhoto(this,'${type}')"><textarea id="${type}-note" rows="2" placeholder="Ne yedin?"></textarea><button class="save-btn" style="background:${btnColor};" onclick="saveEntry('${type}')">Kaydet</button></div></div>`;
+}
+
+function renderBreakfast() { document.getElementById('breakfast-section').innerHTML = mealCardHTML('breakfast','Kahvaltı','#EF9F27','Sabah öğünü','#BA7517','#854F0B','#FAEEDA'); }
+function renderDinner() {
+  const el = document.getElementById('dinner-section');
+  if (!isEveningTime()) {
+    el.innerHTML = `<div class="locked-card"><div class="lock-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div><div class="lock-text"><p>Akşam yemeği</p><span>Öğleden sonra açılır</span></div></div>`;
+  } else {
+    el.innerHTML = mealCardHTML('dinner','Akşam yemeği','#378ADD','Akşam öğünü','#185FA5','#185FA5','#E6F1FB');
+  }
+}
+function renderFace() {
+  const el = document.getElementById('face-section');
+  if (!isMonday()) {
+    el.innerHTML = `<div class="selfie-locked"><div class="lock-icon2"><svg viewBox="0 0 24 24" fill="none" stroke="#534AB7" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div><p>Haftalık selfie kilitli</p><span>Sadece pazartesi günleri açılır</span><span class="next-monday">Sonraki: ${getNextMonday()}</span></div>`;
+    return;
+  }
+  const saved = todayEntry('face');
+  if (saved) {
+    const imgPart = saved.photo ? `<img src="${saved.photo}" alt="" style="width:76px;height:76px;object-fit:cover;border-radius:10px;border:0.5px solid #e0e0d8;flex-shrink:0;">` : '';
+    el.innerHTML = `<div class="meal-card"><div class="meal-header"><div class="meal-title-row"><span class="meal-dot" style="background:#7F77DD;"></span><span class="meal-label">Haftalık selfie</span></div><span class="done-badge saved">Kaydedildi</span></div><div class="meal-body"><div class="saved-preview">${imgPart}<div style="flex:1;"><p class="saved-note">${saved.note||'Not eklenmedi.'}</p><button class="saved-edit" onclick="editEntry('face')">Düzenle</button></div></div></div></div>`;
+    return;
+  }
+  el.innerHTML = `<div class="meal-card"><div class="meal-header"><div class="meal-title-row"><span class="meal-dot" style="background:#7F77DD;"></span><span class="meal-label">Haftalık selfie</span><span class="meal-time-hint">Pazartesi</span></div><span class="done-badge pending">Bekleniyor</span></div><div class="meal-body"><div class="photo-area" id="face-photo-area" onclick="document.getElementById('face-file').click()"><div class="placeholder" id="face-placeholder"><div class="photo-icon" style="background:#EEEDFE;"><svg viewBox="0 0 24 24" fill="none" stroke="#534AB7" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div><span class="photo-label">Selfie ekle — bugün pazartesi!</span></div></div><input type="file" accept="image/*" capture="user" class="file-input" id="face-file" onchange="handlePhoto(this,'face')"><textarea id="face-note" rows="2" placeholder="Bu hafta nasıl hissediyorsun?"></textarea><button class="save-btn" style="background:#534AB7;" onclick="saveEntry('face')">Kaydet</button></div></div>`;
+}
+
+function handlePhoto(input, type) {
+  const file = input.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    photoData[type] = e.target.result;
+    const area = document.getElementById(type+'-photo-area');
+    const ph = document.getElementById(type+'-placeholder');
+    if (ph) ph.style.display = 'none';
+    let img = area.querySelector('img');
+    if (!img) { img = document.createElement('img'); area.appendChild(img); }
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+function saveEntry(type) {
+  const noteEl = document.getElementById(type+'-note');
+  const note = noteEl ? noteEl.value.trim() : '';
+  const photo = photoData[type];
+  if (!photo && !note) { alert('Fotoğraf veya not ekle!'); return; }
+  entries.unshift({id:Date.now(),type,note,photo,time:new Date().toISOString()});
+  saveEntries(); photoData[type]=null; updateStreak(); renderAll();
+  alert('Kaydedildi!');
+}
+function editEntry(type) {
+  const idx = entries.findIndex(e => e.type===type && new Date(e.time).toDateString()===todayKey());
+  if (idx>-1) entries.splice(idx,1); saveEntries(); renderAll();
+}
+function renderAll() { renderBreakfast(); renderDinner(); renderWater(); renderFace(); }
+
+function showSection(name, btn) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('sec-'+name).classList.add('active');
+  btn.classList.add('active');
+  if (name==='gecmis') renderEntries();
+  if (name==='galeri') renderGallery();
+}
+function renderEntries() {
+  const list = document.getElementById('entry-list');
+  const filtered = currentFilter==='all' ? entries : entries.filter(e=>e.type===currentFilter);
+  if (!filtered.length) { list.innerHTML='<div class="empty-state">Henüz kayıt yok.<br>Bugünkü yemeğini ekle!</div>'; return; }
+  const lbl = {breakfast:'Kahvaltı',dinner:'Akşam yemeği',face:'Yüz/Vücut'};
+  const cls = {breakfast:'t-breakfast',dinner:'t-dinner',face:'t-face'};
+  list.innerHTML = filtered.map(e=>{
+    const d=new Date(e.time);
+    const ts=d.toLocaleDateString('tr-TR',{day:'numeric',month:'long'})+' · '+d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
+    const img=e.photo?`<div class="entry-img"><img src="${e.photo}" alt=""></div>`:'';
+    return `<div class="entry-card">${img}<div class="entry-body"><span class="entry-type ${cls[e.type]}">${lbl[e.type]}</span>${e.note?`<p class="entry-note">${e.note}</p>`:''}<p class="entry-time">${ts}</p></div></div>`;
+  }).join('');
+}
+function filterEntries(f) {
+  currentFilter=f;
+  ['all','breakfast','dinner','face'].forEach(x=>document.getElementById('pill-'+x)?.classList.remove('active'));
+  document.getElementById('pill-'+f)?.classList.add('active');
+  renderEntries();
+}
+function renderGallery() {
+  const grid = document.getElementById('gallery-grid');
+  const src = currentGFilter==='all' ? entries : entries.filter(e=>e.type===currentGFilter);
+  const filtered = src.filter(e=>e.photo);
+  if (!filtered.length) { grid.innerHTML='<div class="gallery-empty">Henüz fotoğraf yok.</div>'; return; }
+  const lbl={breakfast:'Kahvaltı',dinner:'Akşam',face:'Yüz'};
+  grid.innerHTML=filtered.map(e=>{
+    const d=new Date(e.time);
+    return `<div class="gallery-item"><img src="${e.photo}" alt=""><span class="g-label">${d.toLocaleDateString('tr-TR',{day:'numeric',month:'short'})} · ${lbl[e.type]}</span></div>`;
+  }).join('');
+}
+function filterGallery(f) {
+  currentGFilter=f;
+  ['all','food','dinner','face'].forEach(x=>document.getElementById('gpill-'+x)?.classList.remove('active'));
+  document.getElementById('gpill-'+f)?.classList.add('active');
+  renderGallery();
+}
+function updateStreak() {
+  const days=new Set(entries.map(e=>new Date(e.time).toDateString()));
+  document.getElementById('streak-badge').textContent=days.size+' gün serisi';
+}
+
+document.getElementById('today-label').textContent=new Date().toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'});
+updateStreak();
+renderInstallBanner();
+renderAll();
+</script>
+</body>
+</html>
